@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Benco Continuous Improvement (BCI) Principles Quiz</title>
+<style>
+  :root { --bg:#0b1020; --card:#121a33; --ink:#e9eefc; --muted:#a8b2d1; --accent:#7aa2ff; --right:#2fbf71; --wrong:#ff5c7a; }
+  html,body{height:100%}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif;background:linear-gradient(160deg,#091026,#0b1020 50%,#0a0f1e);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:20px}
+  .app{width:min(900px,100%);display:grid;gap:16px}
+  .header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .header h1{font-size:1.15rem;margin:0;color:var(--ink);font-weight:700;letter-spacing:.2px}
+  .stats{display:flex;gap:10px;flex-wrap:wrap}
+  .pill{background:var(--card);border:1px solid #1f2a52;padding:6px 10px;border-radius:999px;color:var(--muted);font-size:.85rem}
+  .card{background:var(--card);border:1px solid #1f2a52;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .question{padding:18px 18px 0}
+  .term{font-size:1.1rem;font-weight:700;letter-spacing:.3px}
+  .prompt{color:var(--muted);font-size:.92rem;margin-top:6px}
+  .choices{display:grid;gap:10px;padding:14px 18px 18px}
+  .choice{background:#0e1630;border:1px solid #1c274e;border-radius:12px;padding:12px;cursor:pointer;transition:.15s ease;line-height:1.25}
+  .choice:hover{border-color:#29408a;transform:translateY(-1px)}
+  .choice.correct{border-color:var(--right);background:rgba(47,191,113,.08)}
+  .choice.incorrect{border-color:var(--wrong);background:rgba(255,92,122,.07)}
+  .controls{display:flex;gap:10px;justify-content:space-between;align-items:center;border-top:1px dashed #20315f;padding:12px 16px}
+  .btn{padding:10px 14px;border-radius:10px;border:1px solid #28407f;background:#15224a;color:#dfe8ff;cursor:pointer;font-weight:600}
+  .btn:hover{filter:brightness(1.08)}
+  .btn.primary{background:var(--accent);border-color:#5b86ff;color:#0a1024}
+  .btn.ghost{background:transparent;border-color:#29408a}
+  .explain{padding:0 18px 16px;color:var(--muted);display:none}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0f1733;border:1px solid #23356b;padding:8px 12px;border-radius:10px;color:#cfe0ff;font-size:.9rem;opacity:0;transition:opacity .2s}
+  .toast.show{opacity:1}
+  .small{font-size:.85rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>Benco Continuous Improvement (BCI) Principles Quiz</h1>
+    <div class="stats">
+      <div class="pill" id="count">Card 1/14</div>
+      <div class="pill" id="boxStats">Boxes: 1▢14 • 2▢0 • 3▢0 • 4▢0 • 5▢0</div>
+      <div class="pill" id="score">Score: 0 ✓</div>
+    </div>
+  </div>
+
+  <div class="card" id="card">
+    <div class="question">
+      <div class="term" id="term">Question 1</div>
+      <div class="prompt">Choose the correct principle:</div>
+    </div>
+    <div class="choices" id="choices"></div>
+    <div class="explain" id="explain"></div>
+    <div class="controls">
+      <button class="btn ghost" id="again">Again (Box 1)</button>
+      <button class="btn ghost" id="hard">Hard (Stay)</button>
+      <button class="btn" id="good">Good (Next Box)</button>
+      <button class="btn primary" id="easy">Easy (Skip Ahead)</button>
+      <button class="btn" id="next">Next ▶</button>
+    </div>
+  </div>
+
+  <div class="small">
+    Tips: Use the grading buttons after you answer. Missed cards stay in lower boxes and return sooner;
+    correct cards move to higher boxes. “Easy” jumps two boxes.
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  /* -------------------- DATA -------------------- */
+  const CARDS = [
+    { term: "We grow _______ and inspire them to do great work.", choices: ["Products", "People", "Processes", "Systems"], answer: "People" },
+    { term: "We strive to eliminate _______ wherever we see it.", choices: ["Obstacles", "Waste", "Delays", "Distractions"], answer: "Waste" },
+    { term: "We are _______ and never let perfection be the enemy of progress.", choices: ["Rigid", "Agile", "Flexible", "Timid"], answer: "Agile" },
+    { term: "We _______ and motivate our teammates to be the best version of themselves.", choices: ["Challenge", "Support", "Guide", "Compete"], answer: "Support" },
+    { term: "We believe a _______ is rarely a fault of a person.", choices: ["Mistake", "Problem", "Success", "Breakdown"], answer: "Problem" },
+    { term: "We act with _______ and honesty.", choices: ["Integrity", "Transparency", "Compassion", "Patience"], answer: "Integrity" },
+    { term: "We have candid _______ with respect for others.", choices: ["Feedback", "Conversations", "Questions", "Meetings"], answer: "Conversations" },
+    { term: "We build a Lean culture with _______ not _______.", choices: ["Push, Pull", "Pull, Push", "Progress, Delay", "Standards, Waste"], answer: "Pull, Push" },
+    { term: "We believe Lean done right is about _______ and total _______ participation.", choices: ["Speed, Engagement", "Repetition, Participation", "Efficiency, Learning", "Collaboration, Learning"], answer: "Repetition, Participation" },
+    { term: "We believe the most dangerous phrase is '_______ done it this way.'", choices: ["It's always", "We've always", "We never", "It's never"], answer: "We've always" },
+    { term: "We believe 'facts' without _______ are just opinions.", choices: ["Knowledge", "Action", "Data", "Experience"], answer: "Data" },
+    { term: "We avoid _______ think and respectfully challenge ideas.", choices: ["Leader", "Group", "Management", "Hierarchical"], answer: "Group" },
+    { term: "We believe a quality-first strategy is the ultimate _______ thinking.", choices: ["Downstream", "Upstream", "Process", "Customer"], answer: "Upstream" },
+    { term: "Without _______ , there can be no improvement.", choices: ["Training", "Feedback", "Standards", "Participation"], answer: "Standards" }
+  ];
+
+  /* -------------------- UTIL -------------------- */
+  let current = 0;
+  let score = 0;
+
+  function renderCard() {
+    const card = CARDS[current];
+    const termEl = document.getElementById("term");
+    const choicesEl = document.getElementById("choices");
+    const explainEl = document.getElementById("explain");
+
+    termEl.textContent = card.term;
+    choicesEl.innerHTML = "";
+    explainEl.style.display = "none";
+    card.choices.forEach(choice => {
+      const div = document.createElement("div");
+      div.className = "choice";
+      div.textContent = choice;
+      div.onclick = () => selectChoice(div, choice, card.answer);
+      choicesEl.appendChild(div);
+    });
+  }
+
+  function selectChoice(node, txt, correctAnswer) {
+    const nodes = Array.from(document.querySelectorAll(".choice"));
+    nodes.forEach(n => {
+      if (n.textContent === correctAnswer) n.classList.add("correct");
+      if (n.textContent !== correctAnswer && n === node) n.classList.add("incorrect");
+      n.style.pointerEvents = "none";
+    });
+
+    const wasCorrect = (txt === correctAnswer);
+    if (wasCorrect) {
+      score++;
+      showToast("✅ Correct");
+    } else {
+      showToast("❌ Not quite");
+    }
+
+    explainEl.innerHTML = `<strong>Answer:</strong> ${correctAnswer}`;
+    explainEl.style.display = "block";
+    updateHUD();
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById("toast");
+    toast.textContent = msg;
+    toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 900);
+  }
+
+  function updateHUD() {
+    document.getElementById("score").textContent = `Score: ${score} ✓`;
+  }
+
+  document.getElementById("next").onclick = () => {
+    current++;
+    if (current < CARDS.length) {
+      renderCard();
+    } else {
+      alert("Quiz Complete!");
+    }
+  };
+
+  /* Kickoff */
+  renderCard();
+</script>
+</body>
+</html>
